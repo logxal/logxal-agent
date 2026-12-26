@@ -1016,11 +1016,11 @@ fi
 
 # Seed root-owned /etc/logxal/service_allowlist.json from detected host services (AG-11)
 _TMP_ALLOWLIST="$(mktemp /tmp/logxal-allowlist.XXXXXX)"
-if printf '%s' "${DETECTED_JSON:-{}}" | "$INSTALL_DIR/venv/bin/python" - "$_TMP_ALLOWLIST" <<'PYEOF'
-import json, sys
+if _LX_DETECTED_JSON="${DETECTED_JSON:-{}}" "$INSTALL_DIR/venv/bin/python" - "$_TMP_ALLOWLIST" <<'PYEOF'
+import json, os, sys
 out_path = sys.argv[1]
 try:
-    detected = json.load(sys.stdin)
+    detected = json.loads(os.environ.get("_LX_DETECTED_JSON", "{}"))
     if not isinstance(detected, dict):
         detected = {}
 except Exception:
