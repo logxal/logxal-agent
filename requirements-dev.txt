@@ -6,4 +6,4 @@ ruff==0.9.9
 pyright==1.1.396
 bandit==1.8.3
 pip-audit==2.8.0
-pip-licenses==5.0.0
+pip-licenses==6.0.2
