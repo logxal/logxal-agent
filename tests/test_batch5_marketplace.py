@@ -176,7 +176,6 @@ networks:
 
 
 def test_metrics_process_name_prefers_exact_compose_container_name():
-    from types import SimpleNamespace
     from reporters import metrics as metrics_mod
 
     ident = {

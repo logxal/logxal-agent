@@ -235,7 +235,10 @@ async def incident_loop(
                 continue
 
             # Stamp original occurrence timestamp before sending/spooling
-            if isinstance(incident, dict) and not incident.get("timestamp"):
+            if not isinstance(incident, dict):
+                incident_queue.task_done()
+                continue
+            if not incident.get("timestamp"):
                 incident["timestamp"] = datetime.now(timezone.utc).isoformat()
 
             # Report in-memory incident

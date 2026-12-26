@@ -28,7 +28,7 @@ import tempfile
 import time
 import uuid
 from datetime import datetime, timezone
-from typing import Awaitable, Callable, Optional
+from typing import Any, Awaitable, Callable, Optional
 from urllib.request import Request, urlopen
 
 from executor.runner import CommandResult, SAFE_ENV, atomic_write_text
@@ -475,10 +475,10 @@ async def _validate_compose_file_security(
                 parsed_ast = json.loads(cfg_out)
                 _validate_compose_structure(parsed_ast, app_root, allow_caddy_labels=allow_caddy_labels)
                 compose_ast_ok = True
-            except ValueError:
-                raise
             except json.JSONDecodeError:
                 pass
+            except ValueError:
+                raise
 
     if not yaml_ast_ok and not compose_ast_ok:
         raise ValueError("Compose security validation failed: unable to parse YAML/Compose AST")
@@ -1961,8 +1961,9 @@ async def _probe_container_health(
             last_err = f"HTTP {status_code} from {url}"
         except Exception as exc:
             last_err = str(exc)
-            if hasattr(exc, "code") and isinstance(getattr(exc, "code"), int) and 100 <= exc.code < 500:
-                return True, f"HTTP {exc.code} from {url}"
+            err_code = getattr(exc, "code", None)
+            if isinstance(err_code, int) and 100 <= err_code < 500:
+                return True, f"HTTP {err_code} from {url}"
 
         await asyncio.sleep(1.5)
 
@@ -2256,7 +2257,7 @@ async def _build_image(
     secret_path: Optional[str] = None
     plan_dir: Optional[str] = None
     build_staging_base: Optional[str] = None
-    cancel_kw = {"cancel_event": cancel_event} if cancel_event is not None else {}
+    cancel_kw: dict[str, Any] = {"cancel_event": cancel_event} if cancel_event is not None else {}
 
     try:
         if env_file_content:
@@ -2573,7 +2574,7 @@ async def _compose_host_proxy_cutover(
     on_log: Optional[Callable[[str], Awaitable[None]]] = None,
 ) -> dict:
     """Bring up a Compose / Marketplace stack cleanly under `caddy_docker`, `nginx_host`, `caddy_host`, or `direct`."""
-    cancel_kw = {"cancel_event": cancel_event} if cancel_event is not None else {}
+    cancel_kw: dict[str, Any] = {"cancel_event": cancel_event} if cancel_event is not None else {}
     has_any_host = bool(route_host or generated_route_host)
     is_custom = is_custom_domain or bool(route_host and not _is_generated_domain_host(route_host))
     eff_mode, host_owner = await resolve_effective_proxy_mode(

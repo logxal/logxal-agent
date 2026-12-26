@@ -167,7 +167,8 @@ class WorkloadLogReader:
                 continue
             mgr = str(ident.get("manager_type") or "").strip().lower()
             svc_type = str(ident.get("service_type") or "").strip().lower()
-            meta = ident.get("metadata") if isinstance(ident.get("metadata"), dict) else {}
+            raw_meta = ident.get("metadata")
+            meta = raw_meta if isinstance(raw_meta, dict) else {}
             raw_paths_val = ident.get("log_paths")
             if raw_paths_val is not None and not isinstance(raw_paths_val, (list, tuple)):
                 continue
@@ -248,7 +249,6 @@ class WorkloadLogReader:
         self._tick_counter += 1
         units, containers = self._discover_targets()
         mono_now = time.monotonic() if now_ts is None else now_ts
-        unix_now = int(time.time()) if now_unix is None else int(now_unix)
         emitted_count = 0
 
         for unit in units:

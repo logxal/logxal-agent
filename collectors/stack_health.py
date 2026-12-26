@@ -7,7 +7,7 @@ import socket
 import subprocess
 import ssl
 import time
-from typing import TYPE_CHECKING, Optional
+from typing import TYPE_CHECKING, Any, Optional
 
 from utils.docker_helper import resolve_docker_readonly_command
 from utils.logger import get_logger
@@ -123,7 +123,8 @@ def _resolve_db_probe_ports(
         st = str(s.get("service_type") or s.get("service_name") or "").lower()
         mgr = str(s.get("manager_type") or "").lower()
         dname = str(s.get("display_name") or "").lower()
-        meta = s.get("metadata") if isinstance(s.get("metadata"), dict) else {}
+        raw_meta = s.get("metadata")
+        meta = raw_meta if isinstance(raw_meta, dict) else {}
         image = str(meta.get("image") or "").lower()
 
         is_matching = st in service_types or (
@@ -183,7 +184,8 @@ def _is_docker_db_port(
         st = str(s.get("service_type") or s.get("service_name") or "").lower()
         mgr = str(s.get("manager_type") or "").lower()
         dname = str(s.get("display_name") or "").lower()
-        meta = s.get("metadata") if isinstance(s.get("metadata"), dict) else {}
+        raw_meta = s.get("metadata")
+        meta = raw_meta if isinstance(raw_meta, dict) else {}
         image = str(meta.get("image") or "").lower()
         is_matching = st in service_types or (
             st in ("docker_container", "docker_compose_service")
@@ -300,17 +302,17 @@ def _tls_cert_days_remaining(
         is_ip_literal = True
     except ValueError:
         is_ip_literal = False
-    wrap_kw = {} if is_ip_literal or not target_sni else {"server_hostname": target_sni}
+    wrap_kw: dict[str, Any] = {} if is_ip_literal or not target_sni else {"server_hostname": target_sni}
     try:
         with socket.create_connection((host, port), timeout=timeout_s) as sock:
             with ctx.wrap_socket(sock, **wrap_kw) as ssock:
                 cert = ssock.getpeercert()
                 der_bytes = ssock.getpeercert(binary_form=True)
-        not_after = cert.get("notAfter") if isinstance(cert, dict) else None
-        if not_after:
-            ts = ssl.cert_time_to_seconds(not_after)
+        not_after_raw = cert.get("notAfter") if isinstance(cert, dict) else None
+        if isinstance(not_after_raw, str) and not_after_raw:
+            ts = ssl.cert_time_to_seconds(not_after_raw)
             days = int((ts - time.time()) // 86400)
-            return days, not_after
+            return days, not_after_raw
         if der_bytes:
             try:
                 from datetime import datetime, timezone
@@ -373,7 +375,8 @@ def _extract_https_probe_domains(config: "AgentConfig") -> tuple[bool, list[str]
         if has_443:
             https_enabled = True
         if has_443 or st in ("nginx", "caddy", "apache2", "httpd", "traefik", "haproxy"):
-            meta = s.get("metadata") if isinstance(s.get("metadata"), dict) else {}
+            raw_meta = s.get("metadata")
+            meta = raw_meta if isinstance(raw_meta, dict) else {}
             for key_val in (
                 meta.get("domain"),
                 meta.get("domains"),

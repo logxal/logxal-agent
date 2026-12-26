@@ -3,8 +3,6 @@
 from __future__ import annotations
 
 import asyncio
-import io
-import json
 import os
 import sqlite3
 import subprocess
@@ -22,7 +20,6 @@ sys.path.insert(0, str(AGENT_DIR))
 from executor import deploy_runner, poller, runner  # noqa: E402
 from executor.runner import CommandResult  # noqa: E402
 from utils import spool as spool_mod  # noqa: E402
-from utils import ws_client  # noqa: E402
 
 
 # ---------------------------------------------------------------------------

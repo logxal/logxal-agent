@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import os
-import stat
 import subprocess
 import tempfile
 from pathlib import Path
@@ -162,13 +161,6 @@ def test_update_sh_parses_config_without_sourcing(tmp_path):
     cfg = tmp_path / "config.env"
     cfg.write_text(f'LOGXAL_API_URL="$(touch {pwn_marker})"\nLOGXAL_RELEASE_REPO=""\n')
 
-    script = (
-        f"CONFIG_FILE='{cfg}'; "
-        + "\n".join(
-            line for line in (AGENT_DIR / "update.sh").read_text().splitlines()
-            if line.startswith("_read_env_value") or "BACKEND_URL=" in line
-        )
-    )
     # Extract exact _read_env_value function body cleanly
     update_text = (AGENT_DIR / "update.sh").read_text()
     start = update_text.index("_read_env_value() {")

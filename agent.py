@@ -23,6 +23,7 @@ import signal
 import sys
 import time
 from pathlib import Path
+from typing import Any
 
 # Ensure the agent directory is in the Python path
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -73,27 +74,29 @@ def _dispatch_cli_subcommand() -> None:
 if __name__ == "__main__":
     _dispatch_cli_subcommand()
 
-from config import config
-from utils.logger import setup_logging, get_logger
-from utils.auth import create_http_client
-from utils.dedup import DedupTracker
-from utils.spool import command_journal
-from utils.systemd_notify import (
+# Deferred imports so CLI subcommands (--version, --help, status, uninstall) exit
+# without loading config.env or instantiating AgentConfig() at import time.
+from config import config  # noqa: E402
+from utils.logger import setup_logging, get_logger  # noqa: E402
+from utils.auth import create_http_client  # noqa: E402
+from utils.dedup import DedupTracker  # noqa: E402
+from utils.spool import command_journal  # noqa: E402
+from utils.systemd_notify import (  # noqa: E402
     get_watchdog_interval_seconds,
     latch_and_scrub_notify_env,
     notify_ready,
     notify_stopping,
     notify_watchdog,
 )
-from reporters.heartbeat import heartbeat_loop, send_hello
-from reporters.metrics import metrics_loop
-from reporters.incidents import incident_loop
-from collectors.logs import LogErrorPipeline, start_log_watcher, verify_transient_recovered
-from collectors.security_runtime import get_recent_http_traffic_stats, security_runtime_loop
-from executor.safe_log_reader import expand_log_paths
-from utils.drain_miner import DrainTemplateMiner
-from utils.workload_log_reader import WorkloadLogReader
-from utils.config_cache import (
+from reporters.heartbeat import heartbeat_loop, send_hello  # noqa: E402
+from reporters.metrics import metrics_loop  # noqa: E402
+from reporters.incidents import incident_loop  # noqa: E402
+from collectors.logs import LogErrorPipeline, start_log_watcher, verify_transient_recovered  # noqa: E402
+from collectors.security_runtime import get_recent_http_traffic_stats, security_runtime_loop  # noqa: E402
+from executor.safe_log_reader import expand_log_paths  # noqa: E402
+from utils.drain_miner import DrainTemplateMiner  # noqa: E402
+from utils.workload_log_reader import WorkloadLogReader  # noqa: E402
+from utils.config_cache import (  # noqa: E402
     CONFIG_CACHE_PATH,  # noqa: F401
     DEV_CONFIG_CACHE_PATH,  # noqa: F401
     LEGACY_CONFIG_CACHE_PATH,  # noqa: F401
@@ -101,7 +104,7 @@ from utils.config_cache import (
     load_config_cache,
     save_config_cache,
 )
-from utils.ws_client import command_channel_loop
+from utils.ws_client import command_channel_loop  # noqa: E402
 
 
 logger = get_logger("agent")
@@ -320,7 +323,8 @@ async def log_monitor_loop(
 
             manager_type = str(identity.get("manager_type") or "").lower()
             service_type = identity.get("service_type")
-            meta = identity.get("metadata") if isinstance(identity.get("metadata"), dict) else {}
+            raw_meta = identity.get("metadata")
+            meta = raw_meta if isinstance(raw_meta, dict) else {}
             service_name = identity.get("service_name")
             if service_type == "docker_compose_service":
                 display_name = meta.get("container_name") or service_name or identity.get("display_name")
@@ -413,7 +417,9 @@ async def log_monitor_loop(
     last_workload_poll = 0.0
     workload_primed = False
 
-    async def _start_observer(log_files: list[str]):
+    observer: Any = None
+
+    async def _start_observer(log_files: list[str]) -> Any:
         nonlocal observer, current_log_files, current_identities_fp
         if observer:
             try:
@@ -614,7 +620,7 @@ async def watchdog_loop() -> None:
 
 
 async def _run_supervised_workers(
-    worker_factories: list[tuple[str, object]],
+    worker_factories: list[tuple[str, Any]],
     shutdown_event: asyncio.Event,
 ) -> int:
     """Supervise core worker coroutines with fail-fast propagation (AG-12).

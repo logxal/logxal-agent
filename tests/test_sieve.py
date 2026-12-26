@@ -14,7 +14,7 @@ from datetime import datetime, timezone
 # Ensure the agent directory is in the Python path
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
 
-from collectors.sieve import run_sieve, SieveResult
+from collectors.sieve import run_sieve
 
 
 def _now():

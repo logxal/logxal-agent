@@ -320,7 +320,7 @@ def evaluate_app_impact(
             and bool(http_traffic_stats.get("available"))
             and int(http_traffic_stats.get("total_requests") or 0) >= CLASS_C_LOW_TRAFFIC_MIN_REQS
         )
-        if stats_ok:
+        if stats_ok and isinstance(http_traffic_stats, dict):
             rate = float(http_traffic_stats.get("error_rate_pct") or 0.0)
             cnt_5m = _count_within(dq, now_ts, CLASS_C_HIGH_TRAFFIC_WINDOW)
             stats_5xx = max(cnt_5m, int(http_traffic_stats.get("status_5xx") or 0))

@@ -167,7 +167,8 @@ def evaluate_thresholds(
                 tracker.mark_reported(ro_key, "critical")
 
         # Inode exhaustion (disk space GB looks healthy while disk writes fail with ENOSPC)
-        inodes_map = metrics.get("inodes_by_mount") if isinstance(metrics.get("inodes_by_mount"), dict) else {}
+        raw_inodes = metrics.get("inodes_by_mount")
+        inodes_map = raw_inodes if isinstance(raw_inodes, dict) else {}
         inode_pct = float(disk.get("inode_pct") or inodes_map.get(mount) or 0.0)
         inode_key = f"disk_inodes:{mount}"
         if inode_pct > 95.0:
@@ -419,7 +420,8 @@ async def metrics_loop(
                     continue
                 manager = identity.get("manager_type")
                 service_type = identity.get("service_type")
-                meta = identity.get("metadata") if isinstance(identity.get("metadata"), dict) else {}
+                raw_meta = identity.get("metadata")
+                meta = raw_meta if isinstance(raw_meta, dict) else {}
                 if service_type == "docker_compose_service":
                     name = meta.get("container_name") or identity.get("service_name") or identity.get("display_name")
                 else:

@@ -116,7 +116,7 @@ class JournaldAuthReader:
             and self._ticks_since_probe < self._reprobe_interval_ticks
         )
         units_to_query: list[str] = (
-            list(self._cached_active_units) if used_cache else list(self._units)
+            list(self._cached_active_units or ()) if used_cache else list(self._units)
         )
         if used_cache:
             self._ticks_since_probe += 1

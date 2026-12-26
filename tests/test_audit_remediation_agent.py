@@ -3,12 +3,9 @@
 from __future__ import annotations
 
 import datetime
-import socket
-import ssl
 import sys
 from pathlib import Path
-from types import SimpleNamespace
-from unittest.mock import AsyncMock, MagicMock, patch
+from unittest.mock import patch
 
 import pytest
 from cryptography import x509

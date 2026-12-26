@@ -8,7 +8,6 @@ import hashlib
 import importlib.util
 import json
 import os
-import socket
 import stat
 import subprocess
 import sys
@@ -17,7 +16,7 @@ import threading
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from types import SimpleNamespace
-from unittest.mock import AsyncMock, MagicMock, patch
+from unittest.mock import AsyncMock, MagicMock
 
 import pytest
 from cryptography.hazmat.primitives.asymmetric import ed25519

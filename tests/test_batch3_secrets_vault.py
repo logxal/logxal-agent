@@ -14,7 +14,6 @@ import pytest
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
 
-from executor import backup as backup_mod  # noqa: E402
 from executor import restore as restore_mod  # noqa: E402
 from executor.poller import process_command  # noqa: E402
 from executor.runner import (  # noqa: E402

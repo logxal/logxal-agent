@@ -267,11 +267,11 @@ def _open_regular_nofollow(path: str) -> tuple[int, os.stat_result | None]:
 
 def _parse_trusted_networks(
     raw_list: list[str] | tuple[str, ...] | None,
-) -> list[ipaddress._BaseNetwork]:
+) -> list[ipaddress.IPv4Network | ipaddress.IPv6Network]:
     """Parse trusted IPs/CIDRs safely using ipaddress.ip_network(..., strict=False).
     Rejects wildcard /0 prefixes (e.g. 0.0.0.0/0, ::/0), unspecified, and multicast ranges.
     """
-    nets: list[ipaddress._BaseNetwork] = []
+    nets: list[ipaddress.IPv4Network | ipaddress.IPv6Network] = []
     for item in raw_list or ():
         if not isinstance(item, str):
             continue
@@ -318,7 +318,7 @@ def _normalize_exe_path(exe: str) -> tuple[str, bool, bool]:
     return clean_path, False, is_deleted
 
 
-def _parse_ip(raw_ip: str | None) -> ipaddress._BaseAddress | None:
+def _parse_ip(raw_ip: str | None) -> ipaddress.IPv4Address | ipaddress.IPv6Address | None:
     cleaned = _strip_ip_port(raw_ip)
     if not cleaned:
         return None
@@ -335,8 +335,8 @@ def _parse_ip(raw_ip: str | None) -> ipaddress._BaseAddress | None:
 
 
 def _is_ignored_ip(
-    ip_obj: ipaddress._BaseAddress | None,
-    trusted_nets: list[ipaddress._BaseNetwork],
+    ip_obj: ipaddress.IPv4Address | ipaddress.IPv6Address | None,
+    trusted_nets: list[ipaddress.IPv4Network | ipaddress.IPv6Network],
 ) -> bool:
     if ip_obj is None:
         return True
@@ -345,7 +345,7 @@ def _is_ignored_ip(
     return any(ip_obj in net for net in trusted_nets)
 
 
-def _is_external_ip(ip_obj: ipaddress._BaseAddress | None) -> bool:
+def _is_external_ip(ip_obj: ipaddress.IPv4Address | ipaddress.IPv6Address | None) -> bool:
     if ip_obj is None:
         return False
     return not (
@@ -370,7 +370,8 @@ def _extract_web_log_entry_with_size(line: str) -> tuple[str, str, int, int | No
             return None
         if not isinstance(obj, dict):
             return None
-        req = obj.get("request") if isinstance(obj.get("request"), dict) else {}
+        raw_req = obj.get("request")
+        req = raw_req if isinstance(raw_req, dict) else {}
         raw_ip = _strip_ip_port(
             str(
                 obj.get("remote_ip")
@@ -482,7 +483,7 @@ class SecurityRuntimeMonitor:
 
         # Bounded sliding windows: ip -> OrderedDict value with timestamps/events
         self._ssh_failures: OrderedDict[str, deque[tuple[float, str | None]]] = OrderedDict()
-        self._web_events: OrderedDict[str, deque[tuple[float, int, str, bool]]] = OrderedDict()
+        self._web_events: OrderedDict[str, deque[tuple[float, int, str, bool, int | None]]] = OrderedDict()
         self._noise_shield_counts: dict[str, int] = {"web_404_scan": 0}
 
         # Persistence baseline: path -> (sha256_12, mtime_ns, size, tier_severity)
@@ -508,7 +509,7 @@ class SecurityRuntimeMonitor:
         """Return copy of locally filtered low-risk noise counts (e.g. 100%-404 bot scans)."""
         return dict(self._noise_shield_counts)
 
-    def _get_trusted_networks(self) -> list[ipaddress._BaseNetwork]:
+    def _get_trusted_networks(self) -> list[ipaddress.IPv4Network | ipaddress.IPv6Network]:
         raw = getattr(self._config, "security_trusted_ips", None) if self._config is not None else None
         return _parse_trusted_networks(raw)
 
@@ -683,7 +684,7 @@ class SecurityRuntimeMonitor:
             store.popitem(last=False)
 
     def _call_journal_auth_reader(self, *, prime_only: bool = False) -> tuple[str, dict[str, Any]]:
-        reader = self._journal_auth_reader
+        reader: Any = self._journal_auth_reader
         if reader is None:
             return "", {"available": False, "permission_denied": False, "active_units": [], "error": "unconfigured"}
         try:

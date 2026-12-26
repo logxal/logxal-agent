@@ -727,9 +727,11 @@ class LogFileHandler(FileSystemEventHandler):
             actual_read = len(raw_bytes)
 
             # Page Cache Evasion: evict ONLY the read slice (O(chunk), not O(file_size))
-            if actual_read > 0 and hasattr(os, "posix_fadvise") and hasattr(os, "POSIX_FADV_DONTNEED"):
+            fadvise = getattr(os, "posix_fadvise", None)
+            fadv_dontneed = getattr(os, "POSIX_FADV_DONTNEED", None)
+            if actual_read > 0 and fadvise is not None and fadv_dontneed is not None:
                 try:
-                    os.posix_fadvise(fd, read_offset, actual_read, os.POSIX_FADV_DONTNEED)
+                    fadvise(fd, read_offset, actual_read, fadv_dontneed)
                 except OSError:
                     pass
 
@@ -953,7 +955,7 @@ def start_log_watcher(
     http_traffic_stats_getter=None,
     drain_miner: Optional[DrainTemplateMiner] = None,
     pipeline: Optional[LogErrorPipeline] = None,
-) -> Optional[Observer]:
+) -> Optional[Any]:
     """
     Start the watchdog Observer to monitor log files.
 

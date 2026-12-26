@@ -269,9 +269,11 @@ def read_safe_log_tail(
             scanned += len(buf)
             newline_count += buf.count(b"\n")
 
-        if hasattr(os, "posix_fadvise") and hasattr(os, "POSIX_FADV_DONTNEED"):
+        fadvise = getattr(os, "posix_fadvise", None)
+        fadv_dontneed = getattr(os, "POSIX_FADV_DONTNEED", None)
+        if fadvise is not None and fadv_dontneed is not None:
             try:
-                os.posix_fadvise(fd, max(0, file_size - scanned), scanned, os.POSIX_FADV_DONTNEED)
+                fadvise(fd, max(0, file_size - scanned), scanned, fadv_dontneed)
             except OSError:
                 pass
 
@@ -362,9 +364,11 @@ def search_safe_log(
             chunks.append(buf)
             scanned += len(buf)
 
-        if hasattr(os, "posix_fadvise") and hasattr(os, "POSIX_FADV_DONTNEED"):
+        fadvise = getattr(os, "posix_fadvise", None)
+        fadv_dontneed = getattr(os, "POSIX_FADV_DONTNEED", None)
+        if fadvise is not None and fadv_dontneed is not None:
             try:
-                os.posix_fadvise(fd, max(0, file_size - scanned), scanned, os.POSIX_FADV_DONTNEED)
+                fadvise(fd, max(0, file_size - scanned), scanned, fadv_dontneed)
             except OSError:
                 pass
 

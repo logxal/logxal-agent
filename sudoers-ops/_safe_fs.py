@@ -17,7 +17,6 @@ import shutil
 import stat
 import sys
 from datetime import datetime, timezone
-from typing import Iterable
 
 
 MANAGED_ROOTS = (
@@ -548,7 +547,6 @@ def op_mv(args: list[str]) -> int:
 
 
 def op_ln(args: list[str]) -> int:
-    symbolic = False
     force = False
     paths: list[str] = []
     parsing_flags = True
@@ -558,11 +556,10 @@ def op_ln(args: list[str]) -> int:
             continue
         if parsing_flags and arg.startswith("-"):
             if arg == "-s":
-                symbolic = True
+                continue
             elif arg == "-f":
                 force = True
             elif arg in ("-sf", "-fs"):
-                symbolic = True
                 force = True
             else:
                 raise SafeFsError(f"Disallowed flag for op_ln: {arg}")
@@ -571,8 +568,7 @@ def op_ln(args: list[str]) -> int:
 
     if len(paths) != 2:
         raise SafeFsError("op_ln requires exactly target and link paths")
-    # Hardlinks are never supported; op_ln exclusively creates symbolic links
-    symbolic = True
+    # Hardlinks are never supported; op_ln exclusively creates symbolic links.
 
     target_raw, link_raw = paths
     target_root, target_rel, target_norm = _validate_and_match_root(target_raw, LN_ALLOWED_ROOTS)

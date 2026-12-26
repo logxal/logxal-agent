@@ -9,6 +9,7 @@ from __future__ import annotations
 import sys
 import os
 import asyncio
+from asyncio import sleep as real_sleep
 from unittest.mock import MagicMock, patch, AsyncMock
 
 # Ensure the agent directory is in the Python path
@@ -81,8 +82,6 @@ def test_metacharacter_rejection():
         assert "Blocked shell metacharacter" in reason
 
 
-from asyncio import sleep as real_sleep
-
 async def smart_sleep(delay, *args, **kwargs):
     if delay >= 1:
         return None
@@ -102,7 +101,6 @@ async def test_auto_update_no_shell(mock_get_ip, mock_exists, mock_popen):
     mock_popen.return_value.wait.return_value = 0
     mock_popen.return_value.returncode = 0
 
-    from unittest.mock import AsyncMock
     mock_client = MagicMock()
     mock_resp = MagicMock()
     mock_resp.status_code = 200

@@ -240,8 +240,9 @@ def _get_cached_listening_ports() -> list[int]:
     try:
         seen_ports: set[int] = set()
         for conn in psutil.net_connections(kind="inet"):
-            if getattr(conn, "status", None) == psutil.CONN_LISTEN and getattr(conn, "laddr", None):
-                port_val = int(conn.laddr.port)
+            laddr = getattr(conn, "laddr", None)
+            if getattr(conn, "status", None) == psutil.CONN_LISTEN and laddr and hasattr(laddr, "port"):
+                port_val = int(laddr.port)
                 if port_val > 0 and port_val not in seen_ports:
                     seen_ports.add(port_val)
         listening_ports = sorted(seen_ports)[:16]

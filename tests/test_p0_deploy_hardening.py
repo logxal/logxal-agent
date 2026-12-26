@@ -16,7 +16,7 @@ import pytest
 AGENT_DIR = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(AGENT_DIR))
 
-from executor import deploy_runner, runner  # noqa: E402
+from executor import deploy_runner  # noqa: E402
 from utils import ws_client  # noqa: E402
 
 

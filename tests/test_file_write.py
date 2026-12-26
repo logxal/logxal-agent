@@ -1,4 +1,3 @@
-import pytest
 import os
 from executor.runner import execute_write_file
 

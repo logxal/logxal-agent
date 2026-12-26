@@ -5,7 +5,6 @@ from __future__ import annotations
 import asyncio
 import time
 from collections import deque
-from types import SimpleNamespace
 
 from collectors import app_impact, security_runtime
 from collectors.logs import LogFileHandler

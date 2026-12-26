@@ -22,7 +22,7 @@ import subprocess
 import time
 import uuid
 from dataclasses import dataclass
-from typing import Awaitable, Callable, Optional
+from typing import Any, Awaitable, Callable, Optional
 
 from utils.logger import get_logger
 from utils.redactor import scrub_secrets
@@ -76,12 +76,11 @@ def _run_bounded_subprocess(
     timeout: float,
     env: dict[str, str],
     max_stream_bytes: int = _MAX_SYNC_STREAM_BYTES,
-    on_timeout: Optional[Callable[[], None]] = None,
+    on_timeout: Optional[Callable[[], Any]] = None,
 ) -> tuple[int, str, str]:
     """Run a subprocess via Popen with bounded 64 KiB stream readers."""
     import threading
 
-    spawn_kwargs = {"start_new_session": True} if os.name == "posix" else {}
     proc = subprocess.Popen(
         args,
         stdin=subprocess.DEVNULL,
@@ -89,7 +88,7 @@ def _run_bounded_subprocess(
         stderr=subprocess.PIPE,
         env=env,
         shell=False,
-        **spawn_kwargs,
+        start_new_session=(os.name == "posix"),
     )
     out_box: list[bytes] = [b""]
     err_box: list[bytes] = [b""]
@@ -1055,6 +1054,8 @@ def execute_command(
     start_time = time.monotonic()
     safe_cmd_log = _redact_command_for_log(command_text)
     temp_secret_paths: list[str] = []
+    args: list[str] = []
+    effective_timeout = DEFAULT_COMMAND_TIMEOUT
 
     from utils.runtime_policy import is_remote_actions_disabled
 
@@ -1542,7 +1543,6 @@ async def execute_command_streaming(
         effective_args = _attach_harden_unit(effective_args)
         scoped_unit = extract_scoped_unit_name(effective_args)
         stderr_target = asyncio.subprocess.STDOUT if merge_stderr else asyncio.subprocess.PIPE
-        spawn_kwargs = {"start_new_session": True} if os.name == "posix" else {}
         try:
             proc = await asyncio.create_subprocess_exec(
                 *effective_args,
@@ -1550,7 +1550,7 @@ async def execute_command_streaming(
                 stdout=asyncio.subprocess.PIPE,
                 stderr=stderr_target,
                 env=effective_env,
-                **spawn_kwargs,
+                start_new_session=(os.name == "posix"),
             )
         except Exception as spawn_exc:
             if effective_args != args:

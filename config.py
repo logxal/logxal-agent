@@ -281,7 +281,7 @@ class AgentConfig(BaseSettings):
             except (TypeError, ValueError):
                 pass
 
-    def update_token(self, new_token: str, client: "httpx.AsyncClient" = None) -> None:
+    def update_token(self, new_token: str, client: Optional["httpx.AsyncClient"] = None) -> None:
         """
         Update the server token (called when backend rotates token via heartbeat response).
         Also persists the new token to the config file on disk and updates the client
@@ -355,10 +355,5 @@ class AgentConfig(BaseSettings):
                 )
 
 
-from utils.runtime_policy import (
-    DEFAULT_LOCAL_KILL_SWITCH_PATH,
-    LOCAL_POLICY_VERSION,
-    is_remote_actions_disabled,
-)
 
-config = AgentConfig()
+config = AgentConfig()  # type: ignore[call-arg]  # server_id/server_token loaded via pydantic-settings env file

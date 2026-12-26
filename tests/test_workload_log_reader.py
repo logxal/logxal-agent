@@ -2,13 +2,11 @@
 
 from __future__ import annotations
 
-import asyncio
 import os
 import subprocess
 from pathlib import Path
 from types import SimpleNamespace
 
-import pytest
 
 from collectors.logs import LogErrorPipeline
 from utils.workload_log_reader import (

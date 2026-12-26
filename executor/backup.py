@@ -10,7 +10,6 @@ from utils.backup_crypto import (
     ALLOWED_TMP_ARTIFACT_PREFIXES as _DEFAULT_TMP_PREFIXES,
     BACKUP_STAGING_DIR,
     SUBPROCESS_MAX_OUTPUT_BYTES,
-    compute_checksum,
     encrypt_file,
     fchmod_nofollow,
     get_backup_timeouts,
