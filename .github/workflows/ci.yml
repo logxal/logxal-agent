@@ -34,7 +34,7 @@ jobs:
         run: pyright
 
       - name: Static security scan (bandit)
-        run: bandit -r . -x tests -ll
+        run: bandit -r . -x ./tests -ll
 
       - name: Vulnerability audit (pip-audit)
         run: pip-audit -r requirements.txt
