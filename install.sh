@@ -762,7 +762,12 @@ if [[ -d "${AGENT_TMP_DIR}/extract/logxal-agent-main" ]]; then
 else
     cp -r "${AGENT_TMP_DIR}/extract"/* "$INSTALL_DIR/" 2>/dev/null || true
 fi
-install -o root -g root -m 0644 "$PINNED_PUB_KEY_FILE" "${CONFIG_DIR}/release-public.key"
+if [[ "$PINNED_PUB_KEY_FILE" != "${CONFIG_DIR}/release-public.key" ]]; then
+    install -o root -g root -m 0644 "$PINNED_PUB_KEY_FILE" "${CONFIG_DIR}/release-public.key"
+else
+    chown root:root "${CONFIG_DIR}/release-public.key"
+    chmod 0644 "${CONFIG_DIR}/release-public.key"
+fi
 rm -rf "$AGENT_TMP_DIR"
 
 # Lock root-executable scripts and agent code so non-root agent user cannot tamper with them
