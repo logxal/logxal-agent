@@ -26,7 +26,6 @@ jobs:
       - name: Build deterministic release tarball
         env:
           TAG: ${{ github.ref_name }}
-          GZIP: -n
         run: |
           ARCHIVE="logxal-agent-${TAG}.tar.gz"
           tar --sort=name --mtime="@0" --owner=0 --group=0 --numeric-owner \
@@ -35,7 +34,8 @@ jobs:
             --exclude="requirements-dev.txt" --exclude="__pycache__" \
             --exclude=".venv" --exclude="venv" --exclude="*.db*" \
             --exclude=".DS_Store" --exclude="*.pyc" --exclude="*.pyo" \
-            -czf "${ARCHIVE}" .
+            -I "gzip -n" -cf "${RUNNER_TEMP}/${ARCHIVE}" .
+          mv "${RUNNER_TEMP}/${ARCHIVE}" "./${ARCHIVE}"
           sha256sum "${ARCHIVE}" > "${ARCHIVE}.sha256"
           sha256sum audit.sh > audit.sh.sha256
           cat "${ARCHIVE}.sha256" audit.sh.sha256 > SHA256SUMS
