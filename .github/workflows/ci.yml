@@ -1,0 +1,50 @@
+name: Agent CI & Security Audit
+
+on:
+  push:
+    branches: ["main"]
+  pull_request:
+    branches: ["main"]
+
+permissions:
+  contents: read
+
+jobs:
+  test-and-audit:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: "pip"
+          cache-dependency-path: requirements-dev.txt
+
+      - name: Install pinned runtime + dev dependencies
+        run: pip install -r requirements-dev.txt
+
+      - name: Run unit & security tests
+        run: python3 -m pytest tests/ -q
+
+      - name: Lint with ruff
+        run: ruff check .
+
+      - name: Type check with pyright
+        run: pyright
+
+      - name: Static security scan (bandit)
+        run: bandit -r . -x tests -ll
+
+      - name: Vulnerability audit (pip-audit)
+        run: pip-audit -r requirements.txt
+
+      - name: Verify permissive runtime licenses (zero GPL/AGPL)
+        run: |
+          python3 -m pip install -r requirements.txt --dry-run >/dev/null
+          pip-licenses --format=plain-vertical --fail-on="GPL;AGPL;LGPL"
+
+      - name: Shell script syntax & ShellCheck audit
+        run: |
+          bash -n install.sh update.sh uninstall.sh audit.sh harden.sh sudoers-ops/*.sh
+          shellcheck -S error install.sh update.sh uninstall.sh audit.sh harden.sh sudoers-ops/*.sh

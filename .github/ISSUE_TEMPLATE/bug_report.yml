@@ -1,0 +1,24 @@
+name: Bug Report
+description: Report a bug in logxal-agent
+labels: ["bug"]
+body:
+  - type: textarea
+    id: summary
+    attributes:
+      label: What happened?
+      description: Concise description of the issue.
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Agent version & Linux distro
+      placeholder: "e.g. logxal-agent v2.0.0 on Ubuntu 24.04 x86_64"
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: Relevant sanitized logs
+      description: Output of `journalctl -u logxal-agent -n 50 --no-pager` (scrub tokens/IPs).
+      render: shell

@@ -1,0 +1,57 @@
+[Unit]
+Description=Logxal VPS Monitoring & Recovery Agent
+After=network-online.target
+Wants=network-online.target
+StartLimitIntervalSec=120
+StartLimitBurst=5
+
+[Service]
+Type=notify
+NotifyAccess=main
+WatchdogSec=60s
+User=logxal
+Group=logxal
+WorkingDirectory=/opt/logxal/logxal-agent
+ExecStart=/opt/logxal/logxal-agent/venv/bin/python /opt/logxal/logxal-agent/agent.py
+Restart=always
+RestartSec=5
+RestartPreventExitStatus=78
+TimeoutStopSec=15
+StandardOutput=journal
+StandardError=journal
+SyslogIdentifier=logxal-agent
+
+# Filesystem & environment isolation (builds run in separate Docker containers via deploy_runner.py)
+ProtectSystem=strict
+ReadWritePaths=-/var/log/logxal -/var/log/nginx -/var/lib/logxal -/opt/logxal-apps -/opt/logxal-proxy -/etc/nginx -/etc/caddy -/etc/letsencrypt
+Environment=HOME=/var/lib/logxal
+Environment=DOCKER_CONFIG=/var/lib/logxal/.docker
+Environment=TMPDIR=/var/lib/logxal/tmp
+UMask=0077
+
+# Kernel & device hardening (NoNewPrivileges=no retained ONLY for zero-wildcard sudoers-ops wrappers)
+NoNewPrivileges=no
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+LockPersonality=yes
+PrivateDevices=yes
+RestrictNamespaces=yes
+
+# Tightened daemon resource caps (~50-85 MB steady-state RSS; builds are isolated outside this cgroup)
+MemoryAccounting=yes
+MemoryHigh=128M
+MemoryMax=192M
+MemorySwapMax=0
+
+CPUAccounting=yes
+CPUQuota=30%
+
+TasksAccounting=yes
+TasksMax=48
+
+# Protect monitoring daemon from host OOM killer
+OOMScoreAdjust=-500
+
+[Install]
+WantedBy=multi-user.target
