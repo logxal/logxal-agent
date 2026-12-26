@@ -536,11 +536,11 @@ def test_probe_stack_health_reports_healthy_dedup_keys_and_retries_docker_timeou
     repo_root = agent_root.parent
     op_nginx = (agent_root / "sudoers-ops" / "op_nginx_test.sh").read_text(encoding="utf-8")
     assert "systemd-run" in op_nginx and "logxal-agent" in op_nginx
-    for unit_path in (
-        agent_root / "logxal-agent.service",
-        repo_root / "deploy" / "systemd" / "logxal-agent.service",
-        agent_root / "install.sh",
-    ):
+    unit_paths = [agent_root / "logxal-agent.service", agent_root / "install.sh"]
+    deploy_unit = repo_root / "deploy" / "systemd" / "logxal-agent.service"
+    if deploy_unit.is_file():
+        unit_paths.append(deploy_unit)
+    for unit_path in unit_paths:
         assert "-/var/log/nginx" in unit_path.read_text(encoding="utf-8")
 
 

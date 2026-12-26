@@ -9,8 +9,8 @@ from pathlib import Path
 
 import pytest
 
-REPO_ROOT = Path(__file__).resolve().parents[2]
-AGENT_DIR = REPO_ROOT / "logxal-agent"
+AGENT_DIR = Path(__file__).resolve().parent.parent
+REPO_ROOT = AGENT_DIR.parent
 SUDOERS_OPS = AGENT_DIR / "sudoers-ops"
 
 
@@ -233,27 +233,35 @@ def test_ag11_op_systemctl_restart_ignores_writable_cache_and_blocks_critical_un
 def test_ag05_deploy_and_agent_scripts_enforce_root_ownership_and_hardening():
     install_sh = (AGENT_DIR / "install.sh").read_text(encoding="utf-8")
     update_sh = (AGENT_DIR / "update.sh").read_text(encoding="utf-8")
-    install_vps = (REPO_ROOT / "deploy" / "install-vps.sh").read_text(encoding="utf-8")
-    update_vps = (REPO_ROOT / "deploy" / "update-vps.sh").read_text(encoding="utf-8")
 
-    # All four scripts must chmod 755 _validate_compose.py
+    # Agent scripts must chmod 755 _validate_compose.py
     for name, content in (
         ("logxal-agent/install.sh", install_sh),
         ("logxal-agent/update.sh", update_sh),
-        ("deploy/install-vps.sh", install_vps),
-        ("deploy/update-vps.sh", update_vps),
     ):
         assert "_validate_compose.py" in content, f"{name} missing _validate_compose.py hardening"
 
-    # Deploy scripts must NOT chown logxal-agent to logxal or build its venv as logxal
-    assert 'sudo -u logxal bash -c "cd $REPO_DIR/logxal-agent' not in install_vps
-    assert 'chown -R logxal:logxal "$DEST_DIR/logxal-agent"' not in update_vps
-    assert 'chown -R "$SERVICE_USER:$SERVICE_USER" "$DEST_DIR/logxal-agent"' not in update_vps
-    assert 'sudo -u logxal bash -c "cd $DEST_DIR/logxal-agent' not in update_vps
-    assert 'chown -R root:root "$agent_dir"' in update_vps
-    assert 'chmod -R go-w,a+rX "$agent_dir"' in update_vps
-    assert '! -name \'logxal-agent\'' in update_vps
-    assert 'visudo -c -f "$_TMP_SUDOERS"' in update_vps
+    install_vps_path = REPO_ROOT / "deploy" / "install-vps.sh"
+    update_vps_path = REPO_ROOT / "deploy" / "update-vps.sh"
+    if install_vps_path.is_file() and update_vps_path.is_file():
+        install_vps = install_vps_path.read_text(encoding="utf-8")
+        update_vps = update_vps_path.read_text(encoding="utf-8")
+
+        for name, content in (
+            ("deploy/install-vps.sh", install_vps),
+            ("deploy/update-vps.sh", update_vps),
+        ):
+            assert "_validate_compose.py" in content, f"{name} missing _validate_compose.py hardening"
+
+        # Deploy scripts must NOT chown logxal-agent to logxal or build its venv as logxal
+        assert 'sudo -u logxal bash -c "cd $REPO_DIR/logxal-agent' not in install_vps
+        assert 'chown -R logxal:logxal "$DEST_DIR/logxal-agent"' not in update_vps
+        assert 'chown -R "$SERVICE_USER:$SERVICE_USER" "$DEST_DIR/logxal-agent"' not in update_vps
+        assert 'sudo -u logxal bash -c "cd $DEST_DIR/logxal-agent' not in update_vps
+        assert 'chown -R root:root "$agent_dir"' in update_vps
+        assert 'chmod -R go-w,a+rX "$agent_dir"' in update_vps
+        assert '! -name \'logxal-agent\'' in update_vps
+        assert 'visudo -c -f "$_TMP_SUDOERS"' in update_vps
 
     # Agent updater must enforce flock, monotonic semver downgrade block, --require-hashes, fail-closed visudo
     assert "flock -n 9" in update_sh

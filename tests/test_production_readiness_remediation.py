@@ -593,12 +593,13 @@ def test_p3_2_docs_cover_supported_linux_protect_system_and_coverage():
 def test_p0_live_systemd_cgroup_caps_and_docs_right_sized():
     repo_root = AGENT_DIR.parent
     agent_unit = (AGENT_DIR / "logxal-agent.service").read_text(encoding="utf-8")
-    deploy_unit = (repo_root / "deploy" / "systemd" / "logxal-agent.service").read_text(encoding="utf-8")
+    deploy_unit_path = repo_root / "deploy" / "systemd" / "logxal-agent.service"
     install_sh = (AGENT_DIR / "install.sh").read_text(encoding="utf-8")
     readme = (AGENT_DIR / "README.md").read_text(encoding="utf-8")
     security = (AGENT_DIR / "SECURITY.md").read_text(encoding="utf-8")
 
-    assert agent_unit == deploy_unit
+    if deploy_unit_path.is_file():
+        assert agent_unit == deploy_unit_path.read_text(encoding="utf-8")
     for unit_text in (agent_unit, install_sh):
         assert "MemoryHigh=128M" in unit_text
         assert "MemoryMax=192M" in unit_text

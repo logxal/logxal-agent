@@ -105,13 +105,15 @@ def test_p1_5_log_watcher_separates_permission_denied_from_missing_and_installer
     finally:
         loop.close()
 
-    repo_root = Path(__file__).resolve().parents[2]
-    install_sh = (repo_root / "logxal-agent" / "install.sh").read_text(encoding="utf-8")
-    update_sh = (repo_root / "logxal-agent" / "update.sh").read_text(encoding="utf-8")
-    deploy_update = (repo_root / "deploy" / "update-vps.sh").read_text(encoding="utf-8")
+    agent_root = Path(__file__).resolve().parents[1]
+    repo_root = agent_root.parent
+    install_sh = (agent_root / "install.sh").read_text(encoding="utf-8")
+    update_sh = (agent_root / "update.sh").read_text(encoding="utf-8")
     assert 'usermod -aG adm "$AGENT_USER"' in install_sh
     assert 'usermod -aG adm "$AGENT_USER"' in update_sh
-    assert "usermod -aG adm logxal" in deploy_update
+    deploy_update_path = repo_root / "deploy" / "update-vps.sh"
+    if deploy_update_path.is_file():
+        assert "usermod -aG adm logxal" in deploy_update_path.read_text(encoding="utf-8")
 
 
 def test_p2_2_incident_spool_quarantines_and_rebuilds_corrupt_db(tmp_path: Path):

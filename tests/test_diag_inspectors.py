@@ -364,7 +364,9 @@ async def test_ws_client_dispatches_new_diag_rpc_ops_and_enforces_pause_and_cap(
         run_event=run_event,
         dispatcher=dispatcher,
     )
-    await asyncio.sleep(0.05)
+    pending = list(dispatcher._diag_tasks)
+    assert len(pending) == 1
+    await asyncio.wait_for(asyncio.gather(*pending), timeout=5.0)
 
     assert len(ws.sent) == 1
     raw = ws.sent[0]

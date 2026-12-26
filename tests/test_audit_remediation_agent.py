@@ -131,7 +131,7 @@ def test_install_update_scripts_and_systemd_unit_consistency():
     install_sh = (AGENT_DIR / "install.sh").read_text(encoding="utf-8")
     update_sh = (AGENT_DIR / "update.sh").read_text(encoding="utf-8")
     agent_unit = (AGENT_DIR / "logxal-agent.service").read_text(encoding="utf-8")
-    deploy_unit = (AGENT_DIR.parent / "deploy" / "systemd" / "logxal-agent.service").read_text(encoding="utf-8")
+    deploy_unit_path = AGENT_DIR.parent / "deploy" / "systemd" / "logxal-agent.service"
 
     assert "docker buildx version" in install_sh
     assert "docker compose version" in install_sh
@@ -144,4 +144,5 @@ def test_install_update_scripts_and_systemd_unit_consistency():
     assert "visudo -c" in update_sh
     assert "v0.44.0" in update_sh
     assert "RestartPreventExitStatus=78" in agent_unit
-    assert agent_unit == deploy_unit
+    if deploy_unit_path.is_file():
+        assert agent_unit == deploy_unit_path.read_text(encoding="utf-8")

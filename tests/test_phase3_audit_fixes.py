@@ -302,10 +302,11 @@ async def test_ag07_deploy_runner_async_cgroup_escape_offloads_probe(monkeypatch
 
 
 def test_ag12_systemd_unit_files_declare_notify_and_watchdog():
-    for unit_path in (
-        AGENT_ROOT / "logxal-agent.service",
-        REPO_ROOT / "deploy" / "systemd" / "logxal-agent.service",
-    ):
+    unit_paths = [AGENT_ROOT / "logxal-agent.service"]
+    deploy_unit = REPO_ROOT / "deploy" / "systemd" / "logxal-agent.service"
+    if deploy_unit.is_file():
+        unit_paths.append(deploy_unit)
+    for unit_path in unit_paths:
         text = unit_path.read_text(encoding="utf-8")
         assert "Type=notify" in text, f"{unit_path} missing Type=notify"
         assert "NotifyAccess=main" in text, f"{unit_path} missing NotifyAccess=main"
