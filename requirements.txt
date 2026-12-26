@@ -6,7 +6,7 @@ websockets==16.1.1
 watchdog==6.0.0
 pydantic==2.13.5
 pydantic-settings==2.15.0
-python-dotenv==1.2.3
+python-dotenv==1.2.4
 structlog==26.1.0
 cryptography==50.0.1
 PyYAML==6.0.2
